@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sport Calendar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Sport Calendar</title>
+<style>
+:root{
+  --bg:#eef0f4; --surface:#ffffff; --surface2:#f1f3f7; --today:#e6efff; --border:#d9dde5;
+  --text:#14161a; --muted:#5d6675; --accent:#3b82f6; --accent2:#2f6fdb; --red:#e5484d;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#13161b; --surface:#1f232b; --surface2:#272c36; --today:#1c2a45; --border:#2b303b;
+         --text:#ecedef; --muted:#9aa3b2; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+#app{max-width:1200px;margin:0 auto;padding:10px 12px 28px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:6px 0 8px}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.brand .bar{width:7px;height:24px;border-radius:4px;background:var(--accent)}
+.brand h1{font-size:19px;margin:0;white-space:nowrap}
+.search{flex:1;max-width:260px;min-width:0;background:var(--surface);border:1px solid var(--border);
+  border-radius:18px;padding:7px 14px;outline:none}
+.search:focus{border-color:var(--accent)}
+.icon{width:36px;height:36px;border-radius:18px;border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;display:grid;place-items:center;font-size:17px;flex:none}
+
+/* next up */
+.next{background:var(--surface2);border-radius:14px;padding:10px 14px;margin:2px 0 8px;display:flex;
+  align-items:center;gap:10px;cursor:pointer}
+.next .lab{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.next .t{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next .m{color:var(--muted);font-size:12.5px}
+.next .body{min-width:0;flex:1}
+
+/* month nav */
+.nav{display:flex;align-items:center;gap:8px;margin:4px 0 8px;flex-wrap:wrap}
+.nav h2{font-size:21px;margin:0 6px 0 4px;flex:1;min-width:130px}
+.circ{width:34px;height:34px;border-radius:17px;border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;font-size:18px;font-weight:700;line-height:1}
+.pillbtn{border:0;background:var(--accent);color:#fff;border-radius:16px;padding:7px 14px;font-weight:700;cursor:pointer}
+.seg{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 14px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+
+/* sport filter chips */
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.fchip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);
+  border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.fchip i{width:9px;height:9px;border-radius:5px;background:var(--c)}
+.fchip.off{opacity:.45}
+
+/* layout */
+main{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:900px){ main.month{grid-template-columns:1fr 340px} }
+
+/* month grid */
+.wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wk div{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:2px 0 4px}
+.cell{position:relative;min-height:60px;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:5px 5px 4px;text-align:left;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.cell.other{background:var(--surface2);opacity:.65}
+.cell.today{background:var(--today)}
+.cell.sel{border:2px solid var(--accent);padding:4px 4px 3px}
+.cell .dn{font-weight:700;font-size:13px}
+.cell.today .dn{color:var(--accent)}
+.cell .cnt{display:none;color:var(--muted);font-size:11px;margin-left:5px}
+.cell .head{display:flex;align-items:baseline}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dots i{width:8px;height:8px;border-radius:4px;background:var(--c)}
+.dots em{font-style:normal;font-size:10px;color:var(--muted);line-height:8px}
+.pills{display:none;flex-direction:column;gap:2px}
+.pills span{background:var(--c);color:#fff;border-radius:4px;padding:1px 5px;font-size:10.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills em{font-style:normal;font-size:10.5px;color:var(--muted)}
+@media (min-width:900px){
+  .cell{min-height:112px}
+  .dots{display:none}
+  .pills{display:flex}
+  .cell .cnt{display:inline}
+}
+
+/* detail + cards */
+.detail{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px}
+.dh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.dh .big{font-size:38px;font-weight:800;line-height:1}
+.dh .big.today{color:var(--accent)}
+.dh .w{font-weight:700;font-size:16px}
+.dh .m{color:var(--muted);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;margin-bottom:10px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--c);margin-right:5px}
+.card{background:var(--surface2);border-radius:12px;padding:10px 12px 11px 15px;margin:8px 0;position:relative}
+.card:before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--c)}
+.card .row1{display:flex;align-items:center;gap:8px}
+.card .time{font-weight:700;font-size:13px}
+.card .live{color:var(--red);font-weight:700;font-size:12px}
+.card .chip{margin-left:auto;color:#fff;border-radius:6px;font-size:10px;font-weight:700;padding:2px 7px}
+.card .ttl{font-weight:700;font-size:15px;margin-top:6px;overflow-wrap:anywhere}
+.card .det{font-weight:700;margin-top:3px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-top:5px;overflow-wrap:anywhere}
+.btn{display:inline-block;margin-top:9px;border:2px solid #8d96a6;color:var(--accent);border-radius:9px;
+  padding:4px 12px;font-weight:700;font-size:13px;text-decoration:none}
+.empty{color:var(--muted);text-align:center;padding:26px 0}
+
+/* agenda + search results */
+.agenda,.results{background:transparent}
+.dayhead{display:flex;align-items:baseline;gap:10px;margin:18px 2px 4px}
+.dayhead b{font-size:26px}
+.dayhead span{font-weight:700}
+.dayhead small{color:var(--muted)}
+.res{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:9px 12px;margin:6px 0;cursor:pointer}
+.res .when{font-weight:700;font-size:12.5px;min-width:92px}
+.res .what{min-width:0;flex:1}
+.res .what b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .what small{color:var(--muted)}
+.rt{font-weight:700;margin:6px 2px}
+
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
+.warn{color:#d98b00}
+
+/* settings sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.panel{background:var(--surface);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:16px 18px calc(22px + env(safe-area-inset-bottom))}
+@media (min-width:700px){ .sheet{align-items:center} .panel{border-radius:18px} }
+.panel h3{margin:18px 0 6px;font-size:15px}
+.panel h3:first-child{margin-top:0}
+.panel select,.panel input[type=text]{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2)}
+.panel p{color:var(--muted);font-size:13px;margin:6px 0}
+.panel .row{display:flex;gap:8px;margin-top:6px}
+.panel .row a,.panel .row button{flex:1;text-align:center;border:1px solid var(--border);background:var(--surface2);
+  border-radius:10px;padding:9px;font-weight:600;text-decoration:none;color:var(--text);cursor:pointer}
+.panel .close{float:right;border:0;background:transparent;font-size:22px;cursor:pointer}
+.st{font-size:13px;margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="bar"></span><h1>Sport Calendar</h1></div>
+    <input id="q" class="search" type="search" placeholder="Search events…" autocomplete="off" enterkeyhint="search">
+    <button id="gear" class="icon" aria-label="Settings">⚙</button>
+  </header>
+
+  <div id="next" class="next hidden"></div>
+
+  <nav class="nav">
+    <button id="prev" class="circ" aria-label="Previous month">‹</button>
+    <h2 id="title"></h2>
+    <button id="nextm" class="circ" aria-label="Next month">›</button>
+    <button id="today" class="pillbtn">Today</button>
+    <div class="seg" id="seg"><button data-v="month">Month</button><button data-v="agenda">Agenda</button></div>
+  </nav>
+
+  <div id="chips" class="chips"></div>
+
+  <main id="main" class="month">
+    <section id="monthview">
+      <div class="wk"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
+      <div id="grid" class="grid"></div>
+    </section>
+    <aside id="detail" class="detail"></aside>
+    <section id="agenda" class="agenda hidden"></section>
+    <section id="results" class="results hidden"></section>
+  </main>
+  <footer id="foot"></footer>
+</div>
+
+<div id="sheet" class="sheet hidden">
+  <div class="panel" role="dialog" aria-label="Settings">
+    <button class="close" id="sheetclose" aria-label="Close">✕</button>
+    <h3>Timezone</h3>
+    <select id="tz"></select>
+    <p id="tznote"></p>
+
+    <h3>Put these events in your phone's calendar</h3>
+    <p>Subscribe once and your calendar app keeps itself up to date, with a reminder before each event.</p>
+    <div class="row"><a id="webcal" href="#">Subscribe (iPhone)</a><button id="copy">Copy link</button></div>
+    <p id="icsurl" style="word-break:break-all"></p>
+
+    <h3>Data</h3>
+    <div id="status"></div>
+
+    <h3>Install</h3>
+    <p>iPhone: Share → Add to Home Screen. Android: ⋮ menu → Install app / Add to Home screen.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------------------------------------------------------------- helpers */
+const $ = (s) => document.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+};
+const load = (k, d) => { try { return localStorage.getItem("sc." + k) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem("sc." + k, v); } catch (e) { /* private mode */ } };
+const pad = (n) => String(n).padStart(2, "0");
+const isoDay = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const TZS = [["system","This device"],["UTC","GMT (UTC)"],["Europe/London","UK – London"],
+  ["Europe/Paris","Central Europe – Paris, Berlin, Rome"],["Europe/Helsinki","Eastern Europe – Athens, Helsinki"],
+  ["Europe/Moscow","Moscow"],["Asia/Dubai","Dubai"],["Asia/Kolkata","India"],["Asia/Singapore","Singapore / Perth"],
+  ["Asia/Shanghai","China"],["Asia/Tokyo","Japan / Korea"],["Australia/Sydney","Sydney / Melbourne"],
+  ["Pacific/Auckland","New Zealand"],["America/Sao_Paulo","Brazil – São Paulo"],["America/New_York","US / Canada Eastern"],
+  ["America/Chicago","US / Canada Central"],["America/Denver","US / Canada Mountain"],["America/Los_Angeles","US / Canada Pacific"]];
+
+/* ---------------------------------------------------------------- state */
+const S = {
+  events: [], meta: null, byDay: new Map(), error: "",
+  view: load("view", "month"), tz: load("tz", "system"),
+  hidden: new Set(safeJSON(load("hidden", "[]"))),
+  month: null, sel: null, q: "", loadedAt: 0,
+};
+function safeJSON(s) { try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+
+let F = null;  // date formatters for the chosen timezone
+function makeFormatters() {
+  const tz = S.tz === "system" ? undefined : S.tz;
+  try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); } catch (e) { S.tz = "system"; return makeFormatters(); }
+  F = {
+    time: new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+    parts: new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }),
+    zone: new Intl.DateTimeFormat("en-GB", { timeZone: tz, timeZoneName: "short" }),
+  };
+}
+const timeStr = (d) => F.time.format(d);
+const keyOf = (d) => {
+  const p = {}; for (const x of F.parts.formatToParts(d)) p[x.type] = x.value;
+  return `${p.year}-${p.month}-${p.day}`;
+};
+const zoneOf = (d) => (F.zone.formatToParts(d).find((p) => p.type === "timeZoneName") || {}).value || "";
+const todayKey = () => keyOf(new Date());
+const color = (sport) => {
+  const c = S.meta && S.meta.sports[sport] && S.meta.sports[sport].color;
+  return /^#[0-9a-f]{3,8}$/i.test(c || "") ? c : "#7a869a";
+};
+const label = (sport) => (S.meta && S.meta.sports[sport] && S.meta.sports[sport].label) || sport;
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+
+function rangeDays(a, b) {
+  const out = [], end = Date.parse(b + "T00:00:00Z");
+  for (let t = Date.parse(a + "T00:00:00Z"); t <= end && out.length < 60; t += 864e5) out.push(isoDay(new Date(t)));
+  return out;
+}
+
+/* ---------------------------------------------------------------- data */
+function prepare() {
+  makeFormatters();
+  for (const e of S.events) {
+    e.t = Date.parse(e.start);
+    e.days = e.all_day ? rangeDays(e.start.slice(0, 10), (e.end || e.start).slice(0, 10)) : [keyOf(new Date(e.t))];
+  }
+  S.byDay = new Map();
+  for (const e of S.events) {
+    if (S.hidden.has(e.sport)) continue;
+    for (const d of e.days) { if (!S.byDay.has(d)) S.byDay.set(d, []); S.byDay.get(d).push(e); }
+  }
+  for (const list of S.byDay.values()) list.sort((a, b) => (b.all_day - a.all_day) || (a.t - b.t));
+}
+
+async function fetchData() {
+  try {
+    const r = await fetch("events.json?v=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    S.events = data.events || [];
+    S.meta = data.meta || { sports: {}, status: {} };
+    S.error = "";
+    S.loadedAt = Date.now();
+  } catch (e) {
+    S.error = String(e.message || e);
+  }
+  prepare();
+  if (!S.month) { const t = todayKey(); S.month = [+t.slice(0, 4), +t.slice(5, 7) - 1]; S.sel = t; }
+  renderAll();
+}
+
+/* ---------------------------------------------------------------- rendering */
+function renderAll() {
+  renderChips(); renderNext(); renderNav(); renderBody(); renderFooter();
+}
+
+function renderChips() {
+  const box = $("#chips"); box.replaceChildren();
+  const present = new Set(S.events.map((e) => e.sport));
+  for (const sport of Object.keys((S.meta && S.meta.sports) || {})) {
+    if (!present.has(sport)) continue;
+    box.append(h("button", { class: "fchip" + (S.hidden.has(sport) ? " off" : ""), style: `--c:${color(sport)}`,
+      onclick: () => { S.hidden.has(sport) ? S.hidden.delete(sport) : S.hidden.add(sport);
+                       save("hidden", JSON.stringify([...S.hidden])); prepare(); renderAll(); } },
+      h("i"), label(sport)));
+  }
+}
+
+function renderNext() {
+  const box = $("#next"), now = Date.now();
+  const live = S.events.find((e) => e.status === "live" && !S.hidden.has(e.sport));
+  const up = S.events.filter((e) => !e.all_day && e.status === "scheduled" && e.t >= now && !S.hidden.has(e.sport))
+    .sort((a, b) => a.t - b.t)[0];
+  const e = live || up;
+  if (!e) { box.classList.add("hidden"); return; }
+  const mins = Math.round((e.t - now) / 60000);
+  const cd = live ? "happening now" : mins < 1 ? "starting now" : mins < 60 ? `in ${mins} min`
+    : mins < 1440 ? `in ${Math.floor(mins / 60)}h ${pad(mins % 60)}m` : `in ${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h`;
+  const d = new Date(e.t);
+  box.classList.remove("hidden");
+  box.replaceChildren(
+    h("div", { class: "body" }, h("div", { class: "lab" }, live ? "HAPPENING NOW" : "NEXT UP"),
+      h("div", { class: "t" }, e.title),
+      h("div", { class: "m" }, `${timeStr(d)} ${zoneOf(d)} · ${cd} · ${label(e.sport)}`)));
+  box.onclick = () => jumpTo(e);
+}
+
+function renderNav() {
+  $("#title").textContent = S.view === "agenda" ? "Agenda" : `${MONTHS[S.month[1]]} ${S.month[0]}`;
+  for (const b of document.querySelectorAll("#seg button")) b.classList.toggle("on", b.dataset.v === S.view);
+  $("#prev").style.visibility = $("#nextm").style.visibility = S.view === "agenda" ? "hidden" : "visible";
+}
+
+function renderBody() {
+  const searching = S.q.trim().length > 0;
+  $("#monthview").classList.toggle("hidden", searching || S.view !== "month");
+  $("#detail").classList.toggle("hidden", searching || S.view !== "month");
+  $("#agenda").classList.toggle("hidden", searching || S.view !== "agenda");
+  $("#results").classList.toggle("hidden", !searching);
+  $("#main").className = searching || S.view !== "month" ? "" : "month";
+  if (searching) return renderResults();
+  if (S.view === "agenda") return renderAgenda();
+  renderGrid(); renderDetail();
+}
+
+function renderGrid() {
+  const [y, m] = S.month, grid = $("#grid"); grid.replaceChildren();
+  const first = new Date(Date.UTC(y, m, 1)), dow = (first.getUTCDay() + 6) % 7;
+  const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), weeks = Math.ceil((dow + dim) / 7);
+  const today = todayKey();
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = new Date(Date.UTC(y, m, 1 - dow + i)), key = isoDay(d), evs = S.byDay.get(key) || [];
+    const cell = h("button", { class: "cell" + (d.getUTCMonth() !== m ? " other" : "") + (key === today ? " today" : "") +
+        (key === S.sel ? " sel" : ""), "data-d": key, onclick: () => { S.sel = key; renderGrid(); renderDetail(); } },
+      h("div", { class: "head" }, h("span", { class: "dn" }, d.getUTCDate()),
+        evs.length ? h("span", { class: "cnt" }, `· ${evs.length}`) : null),
+      evs.length ? h("div", { class: "dots" }, evs.slice(0, 9).map((e) => h("i", { style: `--c:${color(e.sport)}` })),
+        evs.length > 9 ? h("em", {}, `+${evs.length - 9}`) : null) : null,
+      evs.length ? h("div", { class: "pills" }, evs.slice(0, 3).map((e) =>
+        h("span", { style: `--c:${color(e.sport)}` }, `${e.all_day ? "" : (e.time_text ? "" : timeStr(new Date(e.t)) + " ")}${e.title}`)),
+        evs.length > 3 ? h("em", {}, `+${evs.length - 3} more`) : null) : null);
+    grid.append(cell);
+  }
+}
+
+function card(e, dk) {
+  const days = e.days, part = e.all_day && days.length > 1 ? `  (day ${days.indexOf(dk) + 1}/${days.length})` : "";
+  const when = e.time_text || (e.all_day ? "All day" : timeStr(new Date(e.t)));
+  const url = safeUrl(e.url);
+  return h("article", { class: "card", style: `--c:${color(e.sport)}` },
+    h("div", { class: "row1" }, h("span", { class: "time" }, when),
+      e.status === "live" ? h("span", { class: "live" }, "● LIVE") : null,
+      h("span", { class: "chip", style: `background:${color(e.sport)}` }, label(e.sport))),
+    h("div", { class: "ttl" }, e.title + part),
+    e.detail ? h("div", { class: "det" }, e.detail) : null,
+    e.subtitle ? h("div", { class: "sub" }, e.subtitle) : null,
+    url && dk <= todayKey() ? h("a", { class: "btn", href: url, target: "_blank", rel: "noopener" }, "Results ↗") : null);
+}
+
+function renderDetail() {
+  const box = $("#detail"); box.replaceChildren();
+  const key = S.sel, evs = S.byDay.get(key) || [], today = key === todayKey();
+  const d = new Date(key + "T12:00:00Z");
+  box.append(h("div", { class: "dh" }, h("div", { class: "big" + (today ? " today" : "") }, d.getUTCDate()),
+    h("div", {}, h("div", { class: "w" }, WEEKDAYS[d.getUTCDay()] + (today ? " · Today" : "")),
+      h("div", { class: "m" }, `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`))));
+  const counts = {}; for (const e of evs) counts[e.sport] = (counts[e.sport] || 0) + 1;
+  box.append(h("div", { class: "legend" }, Object.entries(counts).map(([s, n]) =>
+    h("span", { style: `--c:${color(s)}` }, h("i"), `${n} ${label(s).split(" ")[0]}`)),
+    evs.length ? null : "A free day"));
+  if (!evs.length) box.append(h("div", { class: "empty" }, "Nothing scheduled"));
+  for (const e of evs) box.append(card(e, key));
+}
+
+function renderAgenda() {
+  const box = $("#agenda"); box.replaceChildren();
+  const t0 = Date.parse(todayKey() + "T12:00:00Z");
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(t0 + i * 864e5), key = isoDay(d), evs = S.byDay.get(key) || [];
+    box.append(h("div", { class: "dayhead" }, h("b", { style: i === 0 ? "color:var(--accent)" : "" }, d.getUTCDate()),
+      h("span", {}, WEEKDAYS[d.getUTCDay()] + (i === 0 ? " · Today" : i === 1 ? " · Tomorrow" : "")),
+      h("small", {}, `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`)));
+    if (!evs.length) box.append(h("div", { class: "empty", style: "padding:6px 0;text-align:left" }, "Nothing scheduled"));
+    for (const e of evs) box.append(card(e, key));
+  }
+}
+
+function search(q) {
+  const words = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+  const today = todayKey(), hits = [];
+  for (const e of S.events) {
+    if (S.hidden.has(e.sport)) continue;
+    const hay = `${e.title} ${e.subtitle} ${label(e.sport)}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (words.every((w) => hay.includes(w))) hits.push(e);
+  }
+  const rank = (e) => { const d = e.days[0], past = d < today; return [past ? 1 : 0, past ? -Date.parse(d) : Date.parse(d), e.t]; };
+  hits.sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  return hits;
+}
+
+function renderResults() {
+  const box = $("#results"); box.replaceChildren();
+  const hits = search(S.q);
+  box.append(h("div", { class: "rt" }, `${hits.length} result${hits.length === 1 ? "" : "s"} for “${S.q.trim()}”` +
+    (hits.length > 100 ? " (first 100)" : "")));
+  if (!hits.length) box.append(h("div", { class: "empty" }, "No events match. Try a team, player, venue or sport."));
+  for (const e of hits.slice(0, 100)) {
+    const d = new Date(e.days[0] + "T12:00:00Z");
+    box.append(h("div", { class: "res", style: `border-left:5px solid ${color(e.sport)}`, onclick: () => jumpTo(e) },
+      h("div", { class: "when" }, `${WEEKDAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)}`,
+        h("br"), e.time_text || (e.all_day ? "All day" : timeStr(new Date(e.t)))),
+      h("div", { class: "what" }, h("b", {}, e.title), h("small", {}, e.subtitle || label(e.sport)))));
+  }
+}
+
+function renderFooter() {
+  const f = $("#foot"); f.replaceChildren();
+  if (S.error) { f.append(h("div", { class: "warn" }, "Couldn't load the latest data (" + S.error + "). Showing what was saved on this device.")); return; }
+  const gen = S.meta && S.meta.generated ? new Date(S.meta.generated) : null;
+  const bad = Object.entries((S.meta && S.meta.status) || {}).filter(([, v]) => !v.ok).map(([k]) => label(k));
+  f.append(h("div", {}, gen ? `Updated ${timeStr(gen)} ${zoneOf(gen)}, ${gen.getDate()} ${MONTHS[gen.getMonth()].slice(0, 3)}` : ""));
+  if (bad.length) f.append(h("div", { class: "warn" }, "Couldn't refresh: " + bad.join(", ") + " (showing older data)"));
+}
+
+/* ---------------------------------------------------------------- actions */
+function jumpTo(e) {
+  const d = e.days[0];
+  S.q = ""; $("#q").value = "";
+  S.view = "month"; save("view", "month");
+  S.month = [+d.slice(0, 4), +d.slice(5, 7) - 1]; S.sel = d;
+  renderAll();
+}
+function shiftMonth(n) {
+  let [y, m] = S.month; m += n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  S.month = [y, m];
+  const t = todayKey(); S.sel = (+t.slice(0, 4) === y && +t.slice(5, 7) - 1 === m) ? t : isoDay(new Date(Date.UTC(y, m, 1)));
+  renderAll();
+}
+$("#prev").onclick = () => shiftMonth(-1);
+$("#nextm").onclick = () => shiftMonth(1);
+$("#today").onclick = () => { const t = todayKey(); S.q = ""; $("#q").value = ""; S.month = [+t.slice(0, 4), +t.slice(5, 7) - 1]; S.sel = t; renderAll(); };
+for (const b of document.querySelectorAll("#seg button")) b.onclick = () => { S.view = b.dataset.v; save("view", S.view); S.q = ""; $("#q").value = ""; renderAll(); };
+let qTimer = null;
+$("#q").addEventListener("input", (ev) => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = ev.target.value; renderBody(); }, 180); });
+
+/* settings sheet */
+function renderSettings() {
+  const sel = $("#tz"); sel.replaceChildren();
+  for (const [v, l] of TZS) sel.append(h("option", { value: v, selected: v === S.tz }, l));
+  const now = new Date();
+  $("#tznote").textContent = `Right now it is ${timeStr(now)} there (${zoneOf(now)}).`;
+  const ics = new URL("calendar.ics", location.href).href;
+  $("#icsurl").textContent = ics;
+  $("#webcal").href = ics.replace(/^https?:/, "webcal:");
+  const st = $("#status"); st.replaceChildren();
+  for (const [k, v] of Object.entries((S.meta && S.meta.status) || {})) {
+    st.append(h("div", { class: "st" + (v.ok ? "" : " warn") },
+      `${v.ok ? "✓" : "⚠"} ${label(k)} – ${v.count} events` + (v.ok ? "" : v.stale ? " (older data)" : " (no data)")));
+  }
+}
+$("#tz").onchange = (ev) => { S.tz = ev.target.value; save("tz", S.tz); prepare(); renderAll(); renderSettings(); };
+$("#gear").onclick = () => { renderSettings(); $("#sheet").classList.remove("hidden"); };
+$("#sheetclose").onclick = () => $("#sheet").classList.add("hidden");
+$("#sheet").onclick = (ev) => { if (ev.target.id === "sheet") $("#sheet").classList.add("hidden"); };
+$("#copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#icsurl").textContent); $("#copy").textContent = "Copied ✓"; }
+  catch (e) { $("#copy").textContent = "Select the link above"; }
+  setTimeout(() => ($("#copy").textContent = "Copy link"), 2000);
+};
+
+/* ---------------------------------------------------------------- start */
+makeFormatters();
+fetchData();
+setInterval(renderNext, 30000);
+setInterval(fetchData, 10 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - S.loadedAt > 5 * 60 * 1000) fetchData(); });
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) { /* ignore */ } }
+window.__sc = { S, search, prepare, renderAll, keyOf, timeStr };   // for tests
+})();
+</script>
+</body>
+</html>
