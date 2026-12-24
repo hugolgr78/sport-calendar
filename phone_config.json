@@ -1,0 +1,74 @@
+{
+  "sports": {
+    "football": true,
+    "f1": true,
+    "fis": true,
+    "biathlon": true,
+    "tennis": true,
+    "freeride": true,
+    "custom": false
+  },
+  "football": {
+    "teams": [
+      {
+        "id": "83",
+        "name": "Barcelona"
+      },
+      {
+        "id": "3129",
+        "name": "Bromley"
+      },
+      {
+        "id": "478",
+        "name": "France"
+      },
+      {
+        "id": "160",
+        "name": "Paris Saint-Germain"
+      },
+      {
+        "id": "86",
+        "name": "Real Madrid"
+      }
+    ],
+    "competitions": [
+      "eng.1",
+      "eng.fa",
+      "eng.league_cup",
+      "esp.1",
+      "ger.1",
+      "ita.1",
+      "fra.1",
+      "uefa.champions",
+      "uefa.europa",
+      "uefa.europa.conf",
+      "esp.copa_del_rey",
+      "fra.coupe_de_france",
+      "ger.dfb_pokal",
+      "fifa.world",
+      "eng.3",
+      "uefa.euro"
+    ]
+  },
+  "tennis": {
+    "players": [
+      "sinner",
+      "alcaraz",
+      "gauff",
+      "aliassime"
+    ],
+    "tours": [
+      "atp",
+      "wta"
+    ],
+    "show_tournaments": false
+  },
+  "fis": {
+    "sectors": [
+      "AL"
+    ]
+  },
+  "ics_feeds": [],
+  "ibu_api_key": "",
+  "alarm_minutes": 10
+}
