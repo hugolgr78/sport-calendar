@@ -73,12 +73,15 @@ def fetch_f1(cfg, start, end, warn):
 IBU = "https://biathlonresults.com/modules/sportapi/api"
 IBU_SITE = "https://biathlonresults.com/"
 IBU_RESULTS = "https://www.biathlonworld.com/results"
-# The IBU API answers 401 unless an "apikey" header is sent. The key is public:
-# their own website embeds it (window.ApiKey) and sends it with every request.
-_IBU_KEY_RE = re.compile(r"""ApiKey["']?\s*[:=]\s*["']([0-9a-fA-F-]{36})["']""")
+# The IBU API answers 401 unless an "apikey" header is sent. The key is public: the IBU website's
+# own script assigns it (window.ApiKey) and sends it with every request, so we read it the same way.
+_UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+_IBU_KEY_RES = [  # tried in order, most specific first
+    re.compile(r"api[_-]?key[\"']?\s*[:=]\s*[\"'](" + _UUID + r")[\"']", re.I),
+    re.compile(r"ApiKey[\"']?\s*[:=]\s*[\"']([A-Za-z0-9_\-]{20,64})[\"']"),
+    re.compile(r"api[_-]?key[^0-9a-fA-F]{0,40}(" + _UUID + ")", re.I),
+]
 _ibu_key: dict = {"key": None}
-
-
 _IBU_HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"),
@@ -88,34 +91,56 @@ _IBU_HEADERS = {
 _JS_REF = re.compile(r"""(?:<script[^>]*\ssrc|<link[^>]*\shref)=["']?([^"'\s>]+\.js)""", re.I)
 
 
+def _scan_for_key(text: str) -> str | None:
+    for rx in _IBU_KEY_RES:
+        m = rx.search(text)
+        if m:
+            return m.group(1)
+    return None
+
+
 def _ibu_find_key() -> str:
-    notes = []
+    """Read the public key from the IBU website's start page and scripts."""
     try:
         html = get_text(IBU_SITE, headers=_IBU_HEADERS)
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(f"couldn't open biathlonresults.com ({e})") from e
-    m = _IBU_KEY_RE.search(html)
-    if m:
-        return m.group(1)
-    refs = list(dict.fromkeys(_JS_REF.findall(html)))
-    notes.append(f"start page {len(html) // 1024} KB, {len(refs)} script links")
+    key = _scan_for_key(html)
+    if key:
+        return key
     try:
         (APP_DIR / "ibu_debug.html").write_text(html, "utf-8")
     except Exception:  # noqa: BLE001
         pass
-    for src in refs:
-        url = urljoin(IBU_SITE, src)
+    refs = list(dict.fromkeys(_JS_REF.findall(html)))
+    refs.sort(key=lambda u: "app" not in u.rsplit("/", 1)[-1])  # the key sits in the app bundle
+
+    def fetch(src):
         try:
-            js = get_text(url, headers=_IBU_HEADERS)
+            return src, get_text(urljoin(IBU_SITE, src), headers=_IBU_HEADERS), None
         except Exception as e:  # noqa: BLE001
-            notes.append(f"{src}: {e}")
-            continue
-        m = _IBU_KEY_RE.search(js)
-        if m:
-            return m.group(1)
-        notes.append(f"{src}: {len(js) // 1024} KB, no key")
-    raise RuntimeError("couldn't find the IBU website's public API key ("
-                       + "; ".join(notes)[:600] + "). You can paste one in Settings > Biathlon.")
+            return src, None, e
+
+    failed, mentions, scanned = [], [], 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for src, js, err in ex.map(fetch, refs):
+            if err is not None:
+                failed.append(f"{src.rsplit('/', 1)[-1][:30]} ({err.__class__.__name__})")
+                continue
+            scanned += 1
+            key = _scan_for_key(js)
+            if key:
+                return key
+            i = js.lower().find("apikey")
+            if i >= 0:
+                mentions.append(f"{src.rsplit('/', 1)[-1][:34]}: ...{js[max(0, i - 25):i + 70]!r}")
+    detail = [f"start page {len(html) // 1024} KB, scanned {scanned} of {len(refs)} scripts"]
+    if failed:
+        detail.append("couldn't load: " + ", ".join(failed[:4]))
+    detail.append("'apikey' appears in: " + " | ".join(mentions[:2]) if mentions
+                  else "no script mentions an API key at all (the site may deliver it differently now)")
+    raise RuntimeError("couldn't find the IBU website's public API key (" + "; ".join(detail)[:1100]
+                       + "). Paste one in Settings > Biathlon.")
 
 
 def _ibu_get(cfg, path, params):
