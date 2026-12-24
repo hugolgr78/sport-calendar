@@ -119,7 +119,11 @@ def _ibu_find_key() -> str:
 
 
 def _ibu_get(cfg, path, params):
+    """Call the IBU API. Key order: a key pasted in settings (or exported from the desktop app),
+    else one read from the IBU website. If that key is refused (401) the key may have changed,
+    so try reading a fresh one from the website once before giving up."""
     manual = (cfg.get("ibu_api_key") or "").strip()
+    last_error = None
     for attempt in (0, 1):
         key = manual or _ibu_key["key"]
         if not key:
@@ -128,11 +132,13 @@ def _ibu_get(cfg, path, params):
             return get_json(f"{IBU}/{path}", params,
                             headers={**_IBU_HEADERS, "apikey": key})
         except requests.HTTPError as e:
+            last_error = e
             code = e.response.status_code if e.response is not None else None
-            if code == 401 and attempt == 0 and not manual:
-                _ibu_key["key"] = None  # key rotated: re-read it from the site
+            if code == 401 and attempt == 0:
+                manual, _ibu_key["key"] = "", None  # stale key: look for a fresh one
                 continue
             raise
+    raise last_error
 
 
 def _ibu_season(d: date) -> str:
