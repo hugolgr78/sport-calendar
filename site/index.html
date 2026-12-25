@@ -153,7 +153,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><span class="bar"></span><h1>Sport Calendar</h1></div>
+    <div class="brand"><span class="bar"></span><h1 id="ttl">Sport Calendar</h1></div>
     <input id="q" class="search" type="search" placeholder="Search events…" autocomplete="off" enterkeyhint="search">
     <button id="gear" class="icon" aria-label="Settings">⚙</button>
   </header>
@@ -193,6 +193,9 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
     <p>Subscribe once and your calendar app keeps itself up to date, with a reminder before each event.</p>
     <div class="row"><a id="webcal" href="#">Subscribe (iPhone)</a><button id="copy">Copy link</button></div>
     <p id="icsurl" style="word-break:break-all"></p>
+
+    <h3>Following</h3>
+    <p id="following"></p>
 
     <h3>Data</h3>
     <div id="status"></div>
@@ -299,6 +302,9 @@ async function fetchData() {
     S.meta = data.meta || { sports: {}, status: {} };
     S.error = "";
     S.loadedAt = Date.now();
+    const t = (S.meta && S.meta.title) || "Sport Calendar";
+    $("#ttl").textContent = t; document.title = t;
+    const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.content = t;
   } catch (e) {
     S.error = String(e.message || e);
   }
@@ -490,6 +496,8 @@ function renderSettings() {
   const ics = new URL("calendar.ics", location.href).href;
   $("#icsurl").textContent = ics;
   $("#webcal").href = ics.replace(/^https?:/, "webcal:");
+  const fol = (S.meta && S.meta.following) || {};
+  $("#following").textContent = [(fol.teams || []).join(", "), (fol.players || []).join(", ")].filter(Boolean).join(" · ") || "No teams or players chosen";
   const st = $("#status"); st.replaceChildren();
   for (const [k, v] of Object.entries((S.meta && S.meta.status) || {})) {
     st.append(h("div", { class: "st" + (v.ok ? "" : " warn") },
