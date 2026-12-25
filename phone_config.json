@@ -1,4 +1,5 @@
 {
+  "title": "Sport Calendar",
   "sports": {
     "football": true,
     "f1": true,
@@ -30,24 +31,6 @@
         "id": "86",
         "name": "Real Madrid"
       }
-    ],
-    "competitions": [
-      "eng.1",
-      "eng.fa",
-      "eng.league_cup",
-      "esp.1",
-      "ger.1",
-      "ita.1",
-      "fra.1",
-      "uefa.champions",
-      "uefa.europa",
-      "uefa.europa.conf",
-      "esp.copa_del_rey",
-      "fra.coupe_de_france",
-      "ger.dfb_pokal",
-      "fifa.world",
-      "eng.3",
-      "uefa.euro"
     ]
   },
   "tennis": {
