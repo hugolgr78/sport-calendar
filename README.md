@@ -42,8 +42,8 @@ its contents with the contents of your exported file, and **Commit changes**.
 Repository **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
 
 ### 5. Run it for the first time
-Click the **Actions** tab -> **Update sport calendar** (left side) -> **Run workflow** -> **Run workflow**.
-After 2-3 minutes it should show a green tick. Your page is now at:
+  Click the **Actions** tab -> **Update sport calendar** (left side) -> **Run workflow** -> **Run workflow**.
+  After 2-3 minutes it should show a green tick. Your page is now at:
 
 `https://YOUR-USERNAME.github.io/sport-calendar/`
 
