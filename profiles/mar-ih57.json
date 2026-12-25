@@ -12,7 +12,7 @@
 
   "football": { "teams": ["Paris-Saint-Germain"] },
   "tennis":   { "players": ["Alcaraz", "Swiatek", "Sinner", "Gauff", "Shelton", "Pegula", "Zverev", "Fils", "Rybakina", "Andreeva", "Sabalenka", "Kostyuk", "Jovic", "Anisimova", "Navarro", "Parry"], "tours": ["atp", "wta"] },
-  "fis":      { "sectors": ["AL"] },
+  "fis":      { "sectors": ["AL", "FS"] },
 
   "alarm_minutes": 15
 }
