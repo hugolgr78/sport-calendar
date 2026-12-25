@@ -1,0 +1,18 @@
+{
+  "title": "Marion's Sport Calendar",
+
+  "sports": {
+    "football": true,
+    "f1": true,
+    "fis": true,
+    "biathlon": true,
+    "tennis": true,
+    "freeride": true
+  },
+
+  "football": { "teams": ["Paris-Saint-Germain"] },
+  "tennis":   { "players": ["Alcaraz", "Swiatek", "Sinner", "Gauff", "Shelton", "Pegula", "Zverev", "Fils", "Rybakina", "Andreeva", "Sabalenka", "Kostyuk", "Jovic", "Anisimova", "Navarro", "Parry"], "tours": ["atp", "wta"] },
+  "fis":      { "sectors": ["AL"] },
+
+  "alarm_minutes": 15
+}
