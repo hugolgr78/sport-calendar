@@ -1,0 +1,18 @@
+{
+  "title": "Sam's Sport Calendar",
+
+  "sports": {
+    "football": true,
+    "f1": true,
+    "fis": false,
+    "biathlon": false,
+    "tennis": true,
+    "freeride": false
+  },
+
+  "football": { "teams": ["Liverpool", "Barcelona"] },
+  "tennis":   { "players": ["Alcaraz", "Swiatek"], "tours": ["atp", "wta"] },
+  "fis":      { "sectors": ["AL"] },
+
+  "alarm_minutes": 15
+}
